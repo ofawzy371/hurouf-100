@@ -23,9 +23,10 @@
   button{font-family:inherit;border:0;background:none;color:inherit;cursor:pointer}
   audio{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;inset-inline-start:-9999px;top:0}
   #app{position:relative;display:flex;flex-direction:column;height:100vh;height:100dvh;max-width:620px;margin:0 auto;overflow:hidden}
-  #app::before,#app::after{content:"";position:absolute;border-radius:50%;opacity:.5;pointer-events:none}
-  #app::before{width:180px;height:180px;background:#ffd9e2;top:-70px;inset-inline-start:-60px}
-  #app::after{width:150px;height:150px;background:#d6f3ea;bottom:-60px;inset-inline-end:-50px}
+  #deco{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+  #deco i{position:absolute;border-radius:50%;opacity:.5}
+  #deco i.d1{width:180px;height:180px;background:#ffd9e2;top:-70px;inset-inline-start:-60px}
+  #deco i.d2{width:150px;height:150px;background:#d6f3ea;bottom:-60px;inset-inline-end:-50px}
 
   .topbar{position:relative;z-index:2;display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 12px 6px}
   .topbar.hidden{display:none}
@@ -177,6 +178,7 @@
 </head>
 <body>
 <div id="app">
+<div id="deco"><i class="d1"></i><i class="d2"></i></div>
   <header id="topbar" class="topbar hidden">
     <button id="homeBtn" class="icon-btn" aria-label="الرئيسية">🏠</button>
     <div class="progress" aria-hidden="true"><div id="progressFill" class="progress-fill"></div></div>
@@ -1088,6 +1090,8 @@
     frame.setAttribute('srcdoc', cut > 0 ? (html.slice(0,cut) + bootFor(sec.act) + html.slice(cut)) : (html + bootFor(sec.act)));
     screen.appendChild(head);
     screen.appendChild(frame);
+    var appEl = document.getElementById('app');
+    if(appEl){ var tick=0; var iv=setInterval(function(){ appEl.scrollLeft=0; if(++tick>14) clearInterval(iv); }, 150); }
   }
 
   showHome = function(){
