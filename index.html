@@ -385,7 +385,7 @@
   var STAGES = [
     {name:'الحروف', grade:'كي جي ١', sub:'أصوات الحروف والصور', ready:true,  levels:25},
     {name:'الكلمات', grade:'كي جي ٢', sub:'نكمّل الكلمة ونرتبها', ready:true, levels:25},
-    {name:'القراية والمد', grade:'أولى ابتدائي', sub:'نقرا الكلمة ونمد الصوت', ready:false, levels:25},
+    {name:'القراية والمد', grade:'أولى ابتدائي', sub:'نقرا الكلمة ونمد الصوت', ready:true, levels:25},
     {name:'الجمل', grade:'تانية ابتدائي', sub:'نقرا جملة ونفهم معناها', ready:false, levels:25}
   ];
 
@@ -433,7 +433,22 @@
       pattern:['build','missing','build','missing','build','missing','build','missing']});
     return out;
   })();
-  var STAGE_CONTENT = {1: STAGE1, 2: STAGE2, 3: null, 4: null};
+  var STAGE3 = (function(){
+    var L3 = lenOf(3).sort(byLetter), L4 = lenOf(4).sort(byLetter), L5 = lenOf(5).sort(byLetter);
+    var madd = APPROVED_LIST.filter(function(w){ return /[اوي]/.test(w.w); }).sort(byLetter);
+    var all = APPROVED_LIST.slice().sort(byLetter);
+    var out = [], i;
+    for(i=0;i<6;i++) out.push({n:i+1,  words:win8(L3,i), madds:win8(madd,i), base:2,
+      pattern:['read','madd','missing','read','build','madd','missing','read']});
+    for(i=0;i<6;i++) out.push({n:6+i,  words:win8(L4,i), madds:win8(madd,i+3), base:3,
+      pattern:['madd','read','build','madd','missing','read','madd','build']});
+    for(i=0;i<6;i++) out.push({n:12+i, words:win8(L5,i), madds:win8(madd,i+6), base:3,
+      pattern:['read','madd','read','build','madd','missing','read','madd']});
+    for(i=0;i<7;i++) out.push({n:18+i, words:win8(all,i+2), madds:win8(madd,i+9), base:4,
+      pattern:['madd','read','build','madd','read','missing','build','read']});
+    return out;
+  })();
+  var STAGE_CONTENT = {1: STAGE1, 2: STAGE2, 3: STAGE3, 4: null};
 
   function levelOf(si, li){ var arr = STAGE_CONTENT[si+1]; return arr ? arr[li] : null; }
 
@@ -485,6 +500,12 @@
     return a;
   }
   function makeQ(type, lvl, n){
+    if(lvl.words && (type === 'read' || type === 'madd')){
+      var Ws = pickOne(type === 'madd' && lvl.madds && lvl.madds.length ? lvl.madds : lvl.words);
+      if(type === 'read') return {type:'read', word:Ws, prompt:'اقرا الكلمة', fallback:picsExcept(Ws.L, 2, LETTERS), answer:Ws.w};
+      var mm = /[اوي]/.exec(Ws.w);
+      return {type:'madd', word:Ws, madd:(mm ? mm[0] : 'ا'), prompt:'دوس على حرف المد'};
+    }
     if(lvl.words && (type === 'missing' || type === 'build')){
       var W = pickOne(lvl.words);
       if(type === 'build'){
@@ -1158,4 +1179,4 @@
 })();
 </script>
 </body>
-</html>
+     </html>
