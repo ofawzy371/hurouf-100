@@ -74,6 +74,10 @@
     font-size:20px;font-weight:800;color:#4a3a2c;transition:transform .1s ease;min-height:0}
   .lvl:active{transform:translateY(2px);box-shadow:0 1px 0 #efdcc7}
   .lvl.done{background:#eafaf6;box-shadow:0 3px 0 #bfe8dc;color:#0f8a74}
+  .lvl.locked{background:#f6ece0;box-shadow:0 3px 0 #e8d8c4;color:#bda893;opacity:.75}
+  .lvl .lock{font-size:18px;line-height:1;filter:grayscale(1);opacity:.7}
+  .stage.locked{opacity:.72}
+  .stage.locked .st-count{color:#a9700c;font-size:11px;line-height:1.2}
   .lvl .stars{font-size:9px;letter-spacing:0;line-height:1;margin-top:1px;height:10px}
   .lvl .focus{font-size:10.5px;font-weight:800;color:#a08b78;margin-top:2px;line-height:1.1;text-align:center;max-width:100%;overflow:hidden}
   .lvl .soon-dot{position:absolute;top:5px;inset-inline-end:7px;font-size:10px}
@@ -358,11 +362,15 @@
   function key(si,li){ return si+'-'+li; }
   function starsOf(si,li){ return store.stars[key(si,li)] || 0; }
   function doneIn(si,total){ var n=0; for(var i=0;i<total;i++){ if(starsOf(si,i)) n++; } return n; }
+  var TOTAL = 100;
+  function gOf(si,li){ return si*25 + li; }
+  function starsG(g){ return starsOf(Math.floor(g/25), g%25); }
+  function openG(g){ return g <= 0 || starsG(g-1) > 0; }
 
   /* ================= stages ================= */
   var STAGES = [
     {name:'الحروف', grade:'كي جي ١', sub:'أصوات الحروف والصور', ready:true,  levels:25},
-    {name:'الكلمات', grade:'كي جي ٢', sub:'نكمّل الكلمة ونرتبها', ready:false, levels:25},
+    {name:'الكلمات', grade:'كي جي ٢', sub:'نكمّل الكلمة ونرتبها', ready:true, levels:25},
     {name:'القراية والمد', grade:'أولى ابتدائي', sub:'نقرا الكلمة ونمد الصوت', ready:false, levels:25},
     {name:'الجمل', grade:'تانية ابتدائي', sub:'نقرا جملة ونفهم معناها', ready:false, levels:25}
   ];
@@ -385,7 +393,33 @@
     }
     return out;
   })();
-  var STAGE_CONTENT = {1: STAGE1, 2: null, 3: null, 4: null};
+  var APPROVED_LIST = [];
+  Object.keys(WORDS_BY).forEach(function(L){ APPROVED_LIST = APPROVED_LIST.concat(WORDS_BY[L]); });
+  function lenOf(n){ return APPROVED_LIST.filter(function(w){ return w.w.length === n; }); }
+  function byLetter(a,b){ return ALPHA.indexOf(a.L) - ALPHA.indexOf(b.L) || (a.w < b.w ? -1 : (a.w > b.w ? 1 : 0)); }
+  function win8(arr, i){
+    var out = [];
+    for(var k=0;k<8;k++) out.push(arr[(i*8+k) % arr.length]);
+    return out;
+  }
+  var STAGE2 = (function(){
+    var L3 = lenOf(3).sort(byLetter), L4 = lenOf(4).sort(byLetter), L5 = lenOf(5).sort(byLetter), L6 = lenOf(6).sort(byLetter);
+    var long = L6.concat(L5).sort(function(a,b){ return b.w.length - a.w.length || byLetter(a,b); });
+    var allLong = APPROVED_LIST.slice().sort(function(a,b){ return b.w.length - a.w.length || byLetter(a,b); });
+    var out = [], i;
+    for(i=0;i<5;i++)  out.push({n:i+1,  words:win8(L3,i), base:2,
+      pattern:['missing','missing','missing','build','missing','missing','build','missing']});
+    for(i=0;i<6;i++)  out.push({n:6+i,  words:win8(L4,i), base:3,
+      pattern:['missing','build','missing','missing','build','missing','missing','build']});
+    for(i=0;i<6;i++)  out.push({n:12+i, words:win8(L5,i), base:3,
+      pattern:['missing','build','missing','build','missing','missing','build','missing']});
+    for(i=0;i<3;i++)  out.push({n:18+i, words:win8(long,i), base:3,
+      pattern:['build','missing','build','missing','build','missing','build','missing']});
+    for(i=0;i<5;i++)  out.push({n:21+i, words:win8(allLong,i+1), base:4,
+      pattern:['build','missing','build','missing','build','missing','build','missing']});
+    return out;
+  })();
+  var STAGE_CONTENT = {1: STAGE1, 2: STAGE2, 3: null, 4: null};
 
   function levelOf(si, li){ var arr = STAGE_CONTENT[si+1]; return arr ? arr[li] : null; }
 
@@ -431,7 +465,23 @@
     }
     return qs;
   }
+  function scrambleOf(w){
+    var a = w.split(''), guard = 0;
+    do { shuffle(a); guard++; } while(a.join('') === w && guard < 25);
+    return a;
+  }
   function makeQ(type, lvl, n){
+    if(lvl.words && (type === 'missing' || type === 'build')){
+      var W = pickOne(lvl.words);
+      if(type === 'build'){
+        return {type:'build', word:W, letters:scrambleOf(W.w), prompt:'رتّب الحروف واعمل الكلمة'};
+      }
+      var idx = 1 + Math.floor(Math.random() * Math.max(1, W.w.length - 1));
+      var ch = W.w.charAt(idx);
+      return {type:'missing', word:W, idx:idx, letter:ch,
+              pre:W.w.slice(0,idx), post:W.w.slice(idx+1),
+              prompt:'ناقص حرف إيه؟', choices:letterOptions(ch, n, LETTERS), answer:ch};
+    }
     if(type === 'same'){
       var t = pickOne(lvl.focus);
       return {type:'same', letter:t, prompt:'دوس على حرف '+t, choices:letterOptions(t, n, lvl.pool), answer:t};
@@ -551,18 +601,24 @@
         bar.appendChild(fill); mid.appendChild(bar);
       }
       b.appendChild(mid);
+      var isOpen = st.ready && openG(gOf(i,0));
+      if(st.ready && !isOpen) b.classList.add('locked');
       var cnt = el('div','st-count');
-      if(st.ready){
+      if(st.ready && isOpen){
         var cc = el('div', null, ar(doneIn(i, st.levels)) + '/' + ar(st.levels));
         cc.setAttribute('dir','ltr');
         cnt.appendChild(cc);
+      } else if(st.ready){
+        cnt.appendChild(el('div', null, '🔒'));
+        cnt.appendChild(el('div', null, 'مقفول'));
       } else {
         cnt.appendChild(el('div', null, 'قريبًا'));
       }
       b.appendChild(cnt);
       b.addEventListener('click', function(){
-        if(st.ready) showStage(i);
-        else feedback('retry','المستويات دي جاية كمان شوية');
+        if(!st.ready){ feedback('retry','المستويات دي جاية كمان شوية'); return; }
+        if(!openG(gOf(i,0))){ feedback('retry','خلّص المستوى اللي قبله الأول'); return; }
+        showStage(i);
       });
       grid.appendChild(b);
     });
@@ -590,16 +646,23 @@
     for(var li=0; li<st.levels; li++){
       (function(li){
         var s = starsOf(si, li);
-        var b = el('button','lvl' + (s ? ' done' : ''));
-        b.appendChild(el('span', null, ar(li+1)));
-        var stRow = el('div','stars', s ? '★'.repeat(s) : '');
-        b.appendChild(stRow);
-        var lv = levelOf(si, li);
-        if(lv){
-          var label = (lv.focus.length > 2) ? 'مراجعة' : lv.focus.join(' ');
-          b.appendChild(el('div','focus', label));
+        var open = openG(gOf(si, li));
+        var b = el('button','lvl' + (s ? ' done' : '') + (open ? '' : ' locked'));
+        if(open){
+          b.appendChild(el('span', null, ar(li+1)));
+          var stRow = el('div','stars', s ? '★'.repeat(s) : '');
+          b.appendChild(stRow);
+          var lv = levelOf(si, li);
+          if(lv){
+            var label = lv.words ? ('كلمات ' + ar(lv.n)) : (lv.focus.length > 2 ? 'مراجعة' : lv.focus.join(' '));
+            b.appendChild(el('div','focus', label));
+          }
+          b.addEventListener('click', function(){ startLevel(si, li); });
+        } else {
+          b.appendChild(el('span','lock','🔒'));
+          b.appendChild(el('div','focus', ar(li+1)));
+          b.disabled = true;
         }
-        b.addEventListener('click', function(){ startLevel(si, li); });
         grid.appendChild(b);
       })(li);
     }
@@ -664,10 +727,17 @@
     win.appendChild(el('div','win-sub', wrong===0 ? 'كله صح من أول مرة! 🎉' : (wrong<=3 ? 'شغل حلو، كمّل كده' : 'حاول تاني وتطلع أحسن')));
     win.appendChild(el('div','win-stars', '★'.repeat(stars) + '☆'.repeat(3-stars)));
 
-    var next = el('button','big-btn', (li < STAGES[si].levels-1) ? ('المستوى ' + ar(li+2)) : 'خلاص كده');
+    var g = gOf(si, li), ng = g + 1;
+    var nsi = Math.floor(ng/25), nli = ng % 25;
+    var hasNext = ng < TOTAL && !!STAGE_CONTENT[nsi+1];
+    var label;
+    if(!hasNext) label = 'خلاص كده';
+    else if(nsi !== si) label = 'مرحلة ' + STAGES[nsi].name;
+    else label = 'المستوى ' + ar(nli+1);
+    var next = el('button','big-btn', label);
     next.addEventListener('click', function(){
       ov.remove();
-      if(li < STAGES[si].levels-1) startLevel(si, li+1); else showStage(si);
+      if(hasNext) startLevel(nsi, nli); else showStage(si);
     });
     win.appendChild(next);
 
