@@ -740,7 +740,7 @@
           b.appendChild(stRow);
           var lv = levelOf(si, li);
           if(lv){
-            var label = lv.words ? ('كلمات ' + ar(lv.n)) : (lv.focus.length > 2 ? 'مراجعة' : lv.focus.join(' '));
+            var label = lv.words ? ('كلمات ' + ar(lv.n)) : (lv.focus ? (lv.focus.length > 2 ? 'مراجعة' : lv.focus.join(' ')) : ('جمل ' + ar(lv.n)));
             b.appendChild(el('div','focus', label));
           }
           b.addEventListener('click', function(){ startLevel(si, li); });
@@ -1230,4 +1230,4 @@
 })();
 </script>
 </body>
-     </html>
+                                                            </html>
